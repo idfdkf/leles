@@ -15,6 +15,7 @@ FPS = 30
 VIDEO_FOLDER = "video"
 INTRO_SECONDS = 4.0
 LOOP_SECONDS = 11.0
+ENDING_SECONDS = 7.0
 BACKGROUND = (5, 5, 5)
 SEED = 7
 
@@ -649,6 +650,7 @@ class Painter:
         self.canvas.blit(self.mask, (0, 0), special_flags=pygame.BLEND_RGB_MAX)
         self._draw_dust(phase, min(t, 1.0), material)
         self._draw_hud(bloom, int((char != self.blank).sum()))
+        self._draw_love_letter(seconds)
         return self.canvas
 
     def _draw_rays(self, phase: float, t: float) -> None:
@@ -674,6 +676,83 @@ class Painter:
             glyph.set_alpha(int(255 * shine * smoothstep(0.3, 1.0, t)))
             self.canvas.blit(glyph, glyph.get_rect(center=(round(px), round(py))))
 
+    def _draw_love_letter(self, seconds: float) -> None:
+        """Romantic envelope-and-letter finale after the bouquet loop."""
+        start = INTRO_SECONDS + LOOP_SECONDS
+        elapsed = seconds - start
+        if elapsed <= 0:
+            return
+
+        w, h = self.size
+        k = w / WIDTH
+        fade = float(smoothstep(0.0, 0.8, elapsed))
+        shade = pygame.Surface(self.size, pygame.SRCALPHA)
+        shade.fill((10, 5, 12, round(118 * fade)))
+        self.canvas.blit(shade, (0, 0))
+
+        heading_font = load_font(max(18, round(37 * k)), True)
+        sub_font = load_font(max(12, round(19 * k)))
+        heading = heading_font.render("A LITTLE NOTE FOR YOU", True, (255, 224, 232))
+        sub = sub_font.render("made with all my love", True, (238, 195, 207))
+        heading.set_alpha(round(255 * fade))
+        sub.set_alpha(round(230 * fade))
+        self.canvas.blit(heading, heading.get_rect(center=(w // 2, round(h * 0.30))))
+        self.canvas.blit(sub, sub.get_rect(center=(w // 2, round(h * 0.335))))
+
+        cx, cy = w // 2, round(h * 0.56)
+        ew, eh = round(w * 0.68), round(h * 0.205)
+        left, right = cx - ew // 2, cx + ew // 2
+        top, bottom = cy - eh // 2, cy + eh // 2
+        pop = float(smoothstep(0.0, 0.65, elapsed))
+        scale = 0.88 + 0.12 * pop
+        ew2, eh2 = round(ew * scale), round(eh * scale)
+        left, right = cx - ew2 // 2, cx + ew2 // 2
+        top, bottom = cy - eh2 // 2, cy + eh2 // 2
+
+        shadow = pygame.Surface((ew2 + round(30*k), eh2 + round(35*k)), pygame.SRCALPHA)
+        pygame.draw.rect(shadow, (0, 0, 0, round(105 * fade)), shadow.get_rect(), border_radius=round(22*k))
+        self.canvas.blit(shadow, (left - round(15*k), top + round(15*k)))
+
+        slide = float(smoothstep(1.0, 2.65, elapsed))
+        letter_h = round(eh2 * 1.23)
+        letter_bottom = bottom - round(eh2 * 0.10)
+        letter_top = round(letter_bottom - letter_h * slide)
+        letter_rect = pygame.Rect(left + round(ew2*0.09), letter_top, round(ew2*0.82), letter_h)
+        if slide > 0:
+            pygame.draw.rect(self.canvas, (255, 246, 239), letter_rect, border_radius=round(9*k))
+            pygame.draw.rect(self.canvas, (229, 184, 190), letter_rect, max(1, round(2*k)), border_radius=round(9*k))
+
+        body = [(left, top + round(eh2*0.12)), (cx, cy + round(eh2*0.30)),
+                (right, top + round(eh2*0.12)), (right, bottom), (left, bottom)]
+        pygame.draw.polygon(self.canvas, (246, 190, 199), body)
+        pygame.draw.lines(self.canvas, (220, 139, 157), True, body, max(2, round(3*k)))
+        pygame.draw.polygon(self.canvas, (255, 218, 222),
+                            [(left, bottom), (left, top + round(eh2*0.12)), (cx, cy + round(eh2*0.30))])
+        pygame.draw.polygon(self.canvas, (250, 205, 212),
+                            [(right, bottom), (right, top + round(eh2*0.12)), (cx, cy + round(eh2*0.30))])
+        open_flap = float(smoothstep(2.35, 3.25, elapsed))
+        tip_y = round(top + eh2 * (0.12 - 0.48 * open_flap))
+        pygame.draw.polygon(self.canvas, (255, 226, 229),
+                            [(left, top + round(eh2*0.12)), (right, top + round(eh2*0.12)), (cx, tip_y)])
+        pygame.draw.lines(self.canvas, (225, 153, 167), False,
+                          [(left, top + round(eh2*0.12)), (cx, tip_y), (right, top + round(eh2*0.12))], max(2, round(3*k)))
+
+        seal_font = load_font(max(18, round(42*k)), True)
+        seal = seal_font.render("♥", True, (190, 75, 105))
+        self.canvas.blit(seal, seal.get_rect(center=(cx, cy + round(eh2*0.12))))
+
+        reveal = float(smoothstep(3.0, 4.1, elapsed))
+        if reveal > 0 and slide > 0.8:
+            msg_font = load_font(max(17, round(34*k)), True)
+            msg2_font = load_font(max(14, round(25*k)), True)
+            first = msg_font.render("I love you wiku!", True, (151, 65, 91))
+            second = msg2_font.render("Happy 1 year and 3 months of love!", True, (151, 65, 91))
+            alpha = round(255 * reveal)
+            first.set_alpha(alpha)
+            second.set_alpha(alpha)
+            self.canvas.blit(first, first.get_rect(center=(cx, letter_top + round(letter_h*0.40))))
+            self.canvas.blit(second, second.get_rect(center=(cx, letter_top + round(letter_h*0.61))))
+
     def _draw_hud(self, bloom: float, letters: int) -> None:
         font, margin = self.hud_font, round(HUD_MARGIN * self.k)
         line = round(font.get_linesize() * 1.25)
@@ -695,7 +774,7 @@ class Exporter:
     def __init__(self, mode: str):
         import imageio.v2 as imageio
         codec, pixfmt, params = self.MODES[mode]
-        self.total = round((INTRO_SECONDS + LOOP_SECONDS) * FPS)
+        self.total = round((INTRO_SECONDS + LOOP_SECONDS + ENDING_SECONDS) * FPS)
         self.index = 0
         script = Path(__file__).resolve()
         suffix = "" if mode == "social" else f"_{mode}"
