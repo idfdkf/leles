@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#160d13">
+<title>A Little Bouquet for Wiku</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100b10;color:#ffe8ee;font-family:Georgia,serif}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#38202d 0,#1a1119 48%,#0c090d 100%)}
+canvas{width:min(100vw,56.25vh);height:min(177.78vw,100vh);display:block}
+#hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#d8aebc;font:12px system-ui;letter-spacing:.12em;opacity:.8}
+</style></head>
+<body><canvas id="scene" width="720" height="1280"></canvas><div id="hint">TAP ANYWHERE TO REPLAY ♡</div>
+<script>
+const c=document.getElementById('scene'),x=c.getContext('2d'),W=720,H=1280;
+let start=performance.now(),duration=23000;
+function ease(a,b,t){t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
+function line(x1,y1,x2,y2,w,col){x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(x1,y1);x.quadraticCurveTo((x1+x2)/2-18,(y1+y2)/2,x2,y2);x.stroke()}
+function petal(cx,cy,ang,s,col){x.save();x.translate(cx,cy);x.rotate(ang);x.scale(s,s);let g=x.createRadialGradient(0,-22,3,0,-20,52);g.addColorStop(0,'#fff0ec');g.addColorStop(.4,col);g.addColorStop(1,'#a92d59');x.fillStyle=g;x.beginPath();x.moveTo(0,12);x.bezierCurveTo(-43,-8,-36,-76,0,-78);x.bezierCurveTo(38,-72,43,-8,0,12);x.fill();x.restore()}
+function flower(cx,cy,r,t,idx){let a=ease(.15+idx*.035,.55+idx*.035,t);if(a<=0)return;x.save();x.translate(cx,cy);x.scale(a,a);let cols=['#ef729c','#f5a0b7','#d94d7e','#f7c1c8'];for(let k=0;k<6;k++)petal(0,0,k*Math.PI/3,r/60,cols[idx%4]);x.fillStyle='#f6d48a';x.beginPath();x.arc(0,0,8,0,Math.PI*2);x.fill();x.restore()}
+function draw(t){x.clearRect(0,0,W,H);
+let bg=x.createRadialGradient(360,500,20,360,600,650);bg.addColorStop(0,'#422536');bg.addColorStop(1,'#100b10');x.fillStyle=bg;x.fillRect(0,0,W,H);
+x.textAlign='center';x.fillStyle='#f8d9e2';x.font='italic 30px Georgia';x.globalAlpha=ease(0,.8,t);x.fillText('a little something for you',360,145);x.globalAlpha=1;
+let grow=ease(.08,.8,t);
+const flowers=[[350,350,60], [250,410,55],[455,405,56],[175,510,53],[535,510,53],[290,540,55],[415,550,56],[230,640,52],[480,640,52],[355,675,58],[290,760,49],[425,760,49]];
+// stems and leaves
+for(let i=0;i<flowers.length;i++){let [fx,fy]=flowers[i],p=ease(.08+i*.018,.7+i*.018,t);line(360,900,360+(fx-360)*p,fy+20*p,7,'#557c49');}
+for(let i=0;i<20;i++){let yy=500+i*17,side=i%2?1:-1,xx=360+side*(30+(i%5)*23);x.save();x.translate(xx,yy);x.rotate(side*.55);x.fillStyle=i%2?'#628d54':'#355c3d';x.beginPath();x.ellipse(0,0,14,48,0,0,Math.PI*2);x.fill();x.restore()}
+flowers.forEach(([fx,fy,r],i)=>flower(fx,fy,r,t,i));
+// wrapping paper
+let wrap=ease(.28,.75,t);x.globalAlpha=wrap;x.fillStyle='#c79b83';x.beginPath();x.moveTo(185,740);x.lineTo(535,740);x.lineTo(455,1010);x.lineTo(265,1010);x.closePath();x.fill();x.strokeStyle='#e8c5ad';x.lineWidth=4;x.stroke();x.globalAlpha=1;
+// ribbon
+x.strokeStyle='#d87991';x.lineWidth=17;x.beginPath();x.moveTo(360,855);x.bezierCurveTo(250,800,225,930,350,900);x.bezierCurveTo(485,850,480,800,370,865);x.stroke();x.fillStyle='#f1a5b6';x.beginPath();x.arc(360,870,18,0,Math.PI*2);x.fill();
+// finale
+let e=ease(.68,.82,t);if(e>0){x.fillStyle='rgba(8,4,10,'+(.76*e)+')';x.fillRect(0,0,W,H);x.globalAlpha=e;x.fillStyle='#ffe4eb';x.font='bold 32px Georgia';x.fillText('A LITTLE NOTE FOR YOU',360,310);x.font='italic 22px Georgia';x.fillStyle='#e9b8c7';x.fillText('made with all my love',360,350);
+let open=ease(.80,.91,t);x.save();x.translate(360,690);x.scale(.85+.15*e,.85+.15*e);
+x.fillStyle='#f8e9e1';x.fillRect(-225,-120,450,245);
+x.fillStyle='#e9b0bd';x.beginPath();x.moveTo(-225,-120);x.lineTo(0,45);x.lineTo(225,-120);x.closePath();x.fill();
+x.fillStyle='#f5cbd2';x.beginPath();x.moveTo(-225,125);x.lineTo(-225,-120);x.lineTo(0,45);x.closePath();x.fill();x.beginPath();x.moveTo(225,125);x.lineTo(225,-120);x.lineTo(0,45);x.closePath();x.fill();
+x.fillStyle='#ffece7';x.beginPath();x.moveTo(-225,-120);x.lineTo(225,-120);x.lineTo(0,-120-open*110);x.closePath();x.fill();
+x.fillStyle='#b94c70';x.font='38px Georgia';x.fillText('♥',0,25);
+if(open>.55){x.fillStyle='#99415e';x.font='bold 28px Georgia';x.fillText('I love you wiku!',0,open*0+ -12);x.font='bold 21px Georgia';x.fillText('Happy 1 year and 3 months of love!',0,28)}
+x.restore();x.globalAlpha=1;
+}}
+function frame(now){let t=((now-start)%duration)/duration;draw(t);requestAnimationFrame(frame)}
+c.addEventListener('click',()=>{start=performance.now()});requestAnimationFrame(frame);
+</script></body></html>
